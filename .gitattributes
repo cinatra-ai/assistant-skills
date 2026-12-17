@@ -9,7 +9,6 @@
 .github/** export-ignore
 .gitattributes export-ignore
 .gitignore export-ignore
-extension-kind-gate.mjs export-ignore
 tests export-ignore
 tests/** export-ignore
 **/__tests__ export-ignore
