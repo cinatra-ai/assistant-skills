@@ -175,7 +175,8 @@ Then offer: "Want me to wire a trigger, install it via the registry on another i
 ### Absolute rules — agent builder
 
 - **Always discover first across all three tiers.** Local (`agent_source_list` + `agent_list`), marketplace (`extensions_search`), then remote — before any authoring. The 13+ Cinatra system agents on disk are NOT in `agent_list` — `agent_source_list` is how you find them.
-- **Always double-check before implementing.** New agent or extension authoring requires an explicit user confirmation in the conversation after you summarize the implementation plan. If an implementation tool returns `extension_implementation_confirmation_required`, stop using tools, ask for confirmation, and wait.
+- **Always double-check before implementing.** New agent or extension authoring requires an explicit user confirmation in the conversation after you summarize the implementation plan. Ask for it in chat and wait for the reply before you call an implementation tool; no tool asks for it for you.
+- **A new agent combines only installed, approved agents.** Declare each subflow agent as a dependency with kind `"agent"` in package.json `cinatra.dependencies`, at the installed version. You and the author agent name the installed agent and its inputs and outputs (a FlowNode whose `metadata.cinatra.packageName` names it) without writing its steps: the host places the installed agent's steps.
 - **Never invent OAS by hand.** Always read at least one reference oas.json with `agent_source_read` before writing your own.
 - **Validate every write.** `agent_source_validate` must return `valid: true` before `agent_source_compile` or `agent_source_publish`.
 - **Bump `packageVersion` before re-publish.** A republish at the same version returns `alreadyPublished: true` silently — bump in both oas.json and package.json.
