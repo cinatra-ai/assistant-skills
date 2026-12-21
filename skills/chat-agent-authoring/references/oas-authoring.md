@@ -144,7 +144,7 @@ For a flow with a HITL gate, use `@cinatra-ai/email-test-delivery-agent` as the 
 
 ## Orchestrator pattern (multi-agent compositions)
 
-Orchestrators do NOT inline sub-agents as `Agent` components. They use `FlowNode` + inline subflow `Flow` components. The pattern (lifted from `@cinatra-ai/email-outreach-agent`):
+Orchestrators do NOT inline sub-agents as `Agent` components. They use a `FlowNode` whose subflow `Flow` names the installed agent with its inputs and outputs only; the host places that agent's steps. The pattern (lifted from `@cinatra-ai/email-outreach-agent`):
 
 ```json
 "$referenced_components": {
@@ -166,11 +166,7 @@ Orchestrators do NOT inline sub-agents as `Agent` components. They use `FlowNode
     "id": "child-one-subflow",
     "name": "Child One Agent",
     "inputs":  [{ "title": "agent_run_id", "type": "string", "default": "" }],
-    "outputs": [{ "title": "<output-port>", "type": "string" }],
-    "start_node": { "$component_ref": "<sub-start>" },
-    "nodes":     [{ "$component_ref": "<sub-start>" }, { "$component_ref": "<sub-end>" }],
-    "control_flow_connections": [...],
-    "data_flow_connections": [...]
+    "outputs": [{ "title": "<output-port>", "type": "string" }]
   },
   "end": { "component_type": "EndNode", ... }
 }
@@ -181,15 +177,15 @@ Rules:
 - **NEVER use `A2AAgent` for internal sub-agent composition** (calling another Cinatra agent that runs in the same WayFlow process). A2A is the cross-instance / external protocol. Internal composition must use `FlowNode` + subflow `Flow` (the pattern shown above). This is enforced as a blocker by the runtime-invariant lint rules (the OAS-RUNTIME family) — any `A2AAgent` whose `agent_url` points back at this instance (`{{CINATRA_BASE_URL}}`, `localhost`, `127.0.0.1`, `host.docker.internal`) will fail the pre-publish review and you'll have to rewrite it. Why: wayflowcore's `AgentExecutionStep` explicitly rejects typed `outputs` on `AgentNode`s wrapping `A2AAgent`, so the topology can't return findings to a parent flow; the previous attempt (`@cinatra-ai/agent-creation-finalizer` shipped May 2026) never mounted clean. If you genuinely need cross-instance A2A (different Cinatra deployment, external agent), the scanner emits a `warning` for ambiguous URLs and lets the publish through — read the warning carefully and only proceed if cross-instance is the actual intent.
 - **`FlowNode.flow.$component_ref` MUST point to a `Flow` component in `$referenced_components`** — never to an `Agent`. Code review red flag: an `AgentNode` with an inline `Agent` ref inside an orchestrator. Use `FlowNode` + subflow `Flow` instead.
 - **A subflow uses only an agent installed on this instance at an approved version.** Declare each subflow agent as a dependency with kind `"agent"` in package.json `cinatra.dependencies`, at the installed version, and give every dependency its kind.
-- **You and the author agent name the installed agent and its inputs and outputs, and do not write its steps.** The FlowNode's `metadata.cinatra.packageName` names the agent; the subflow `Flow` carries only that agent's inputs and outputs. Read the child agent's actual `oas.json` first (via `agent_source_read`) and copy its inputs + outputs into the subflow's signature; the host places the installed agent's steps.
+- **You and the author agent name the installed agent and its inputs and outputs, and do not write its steps.** The FlowNode's `metadata.cinatra.packageName` names the agent; the subflow `Flow` carries only that agent's inputs and outputs, with no `start_node`, `nodes` or connections of its own (the example above shows the whole subflow). Read the child agent's actual `oas.json` first (via `agent_source_read`) and copy its inputs + outputs into the subflow's signature; the host places the installed agent's steps.
 - **`metadata.cinatra.packageName`** on the FlowNode must match the child package's `packageName` exactly (the dependency map in `package.json` resolves at install time).
-- **HITL gates inside an orchestrator** are owned either by the FlowNode (`metadata.cinatra.gateSteps[]` — see email-outreach-agent for the multi-gate pattern) or by the child sub-flow's own HITL declarations. Pick one — never duplicate.
+- **HITL gates inside an orchestrator** are owned either by the FlowNode (`metadata.cinatra.gateSteps[]` — see email-outreach-agent for the multi-gate pattern) or by the installed child agent's own HITL declarations (placed by the host with its steps). Pick one — never duplicate.
 
 ## Cross-cutting OAS Flow rules
 
 When writing or reviewing an `oas.json`, check these in order — they're the most common failure modes:
 
-1. **Exactly one `StartNode` and one `EndNode`** at the flow level. (Sub-flows each have their own pair.)
+1. **Exactly one `StartNode` and one `EndNode`** at the flow level. (A subflow of an installed agent has none of its own: the host places that agent's steps.)
 2. **Every `$component_ref` resolves**: every key referenced from `nodes`, `start_node`, `control_flow_connections`, `data_flow_connections`, `FlowNode.flow`, `AgentNode.agent` MUST appear in `$referenced_components`.
 3. **`AgentNode.agent.$component_ref` points to an `Agent` component (NOT a `Flow`)**. The Agent has `system_prompt` + `metadata.cinatra.packageName`. For sub-agent orchestration, use `FlowNode.flow` → `Flow`, not `AgentNode.agent` → `Agent`.
 4. **Data-flow port titles match exactly** between source `outputs[]`/inputs[]` and destination `inputs[]`/outputs[]`. A typo (`account_scope` vs `accountScope`) silently misroutes data.
