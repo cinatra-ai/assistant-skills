@@ -23,7 +23,7 @@ Skill recommendation, human approval of produced content, and scheduling are **c
 | Human approval of generated content | The core review checkpoint on the artifact lifecycle, fired by the review policy rather than by agent wiring, so a producing agent never composes its own reviewer to gate its own output. |
 | Firing on a schedule the user picks | The platform trigger mechanism — `agent_run_trigger_set` plus the host trigger gate and the run's Trigger tab (Step 7). |
 
-Composing a sub-agent is still the right move when the sub-agent does real domain work. In that case use the orchestrator FlowNode/subflow pattern in `oas-authoring.md`: add the sub-agent to `cinatra.agentDependencies` in `package.json`, list any renderer ID it contributes in the orchestrator's `metadata.cinatra.hitlScreens`, and reference it inside `$referenced_components`.
+Composing a sub-agent is still the right move when the sub-agent does real domain work. In that case use the orchestrator FlowNode/subflow pattern in `oas-authoring.md`: declare the sub-agent as a dependency with kind `"agent"` in `cinatra.dependencies` in `package.json` (at its installed version), name it in a FlowNode with its inputs and outputs only (the host places its steps), list any renderer ID it contributes in the orchestrator's `metadata.cinatra.hitlScreens`, and reference it inside `$referenced_components`.
 
 ## Step 8.5 — Speed-optimization checklist
 
