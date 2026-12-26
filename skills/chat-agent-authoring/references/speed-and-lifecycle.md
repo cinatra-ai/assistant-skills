@@ -47,9 +47,11 @@ Custom renderers that `useEffect`-fetch data on mount delay the HITL surface fro
 - **Fetch-all-then-filter-client-side.** Push filters to the primitive boundary. If the existing primitive only supports exact-equality filters and you need OR-set semantics, extend the primitive's input schema rather than over-fetching.
 - **N+1 in server actions.** A single `JOIN` query beats N round-trips. Look at `WHERE id IN ($ids)` shape.
 
-**C. ApiNode `data.cinatra_llm` is required on every llm-bridge node.**
+**C. Name a model on a step only when the step needs that one.**
 
-Every ApiNode whose URL contains `/api/llm-bridge` MUST declare `data.cinatra_llm` (e.g. `{preferredProvider: "openai", preferredModel: "gpt-5"}`) in the source OAS. Without it WayFlow runtime fails with `424 Failed Dependency`. The `tunnel-wiring.spec.ts` test catches violations in CI; do NOT rely on compile-time injection alone.
+An ApiNode that calls `/api/llm-bridge` does not need `data.cinatra_llm`. Without it the step takes the instance's default provider and model, so a later change of that default reaches it. Do not copy a model name into a new agent. Declare `data.cinatra_llm` only for a real need: `capabilityRequired` (for example `"media_input"`) when the step needs a capability, and `preferredProvider` with `preferredModel` only when it needs that very model.
+
+An agent that declares `metadata.cinatra.llm` at the top of its OAS must carry `data.cinatra_llm` on each of its llm-bridge ApiNodes too, those in nested subflows included. Validation blocks the agent when one of them lacks it. A step that calls tools names them in `data.toolbox_ids` (for example `["cinatra-mcp"]` or `["web_search"]`).
 
 **D. Use the smallest WayFlow output shape that downstream nodes need.**
 

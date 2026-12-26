@@ -57,7 +57,7 @@ When an agent is dispatched **from the chat** (not the `/agents/<v>/<s>/new`
 workspace surface), four rules govern whether it can run unattended:
 
 1. **Input extraction is "never invent" (298.18/298.19).** The chat hard
-   pre-router asks gpt-5.5 to extract `inputParams` from the user's prompt
+   pre-router asks a model to extract `inputParams` from the user's prompt
    against the StartNode schema, under a strict *never-synthesize* system
    prompt. It will faithfully pull a URL, a topic string, a boolean — but it
    will NOT fabricate a JSON object, an array of rows, or a nested schema the
