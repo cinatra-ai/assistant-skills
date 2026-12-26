@@ -51,7 +51,7 @@ Custom renderers that `useEffect`-fetch data on mount delay the HITL surface fro
 
 An ApiNode that calls `/api/llm-bridge` does not need `data.cinatra_llm`. Without it the step takes the instance's default provider and model, so a later change of that default reaches it. Do not copy a model name into a new agent. Declare `data.cinatra_llm` only for a real need: `capabilityRequired` (for example `"media_input"`) when the step needs a capability, and `preferredProvider` with `preferredModel` only when it needs that very model.
 
-An agent that declares `metadata.cinatra.llm` at the top of its OAS must carry `data.cinatra_llm` on each of its llm-bridge ApiNodes too (the check OAS-RUNTIME-006 blocks it otherwise). A step that calls tools names them in `data.toolbox_ids` (for example `["cinatra-mcp"]` or `["web_search"]`).
+An agent that declares `metadata.cinatra.llm` at the top of its OAS must carry `data.cinatra_llm` on each of its llm-bridge ApiNodes too, those in nested subflows included. Validation blocks the agent when one of them lacks it. A step that calls tools names them in `data.toolbox_ids` (for example `["cinatra-mcp"]` or `["web_search"]`).
 
 **D. Use the smallest WayFlow output shape that downstream nodes need.**
 
